@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- source of the "Add to Home Screen" icons: SB in the accent on the dark header background; PNG 180/192/512 are rendered from it -->
+<defs><radialGradient id="g" cx="50%" cy="50%" r="62%" gradientTransform="translate(0 -.023) scale(1 1.1)"><stop offset="0" stop-color="#0f1526"/><stop offset="1" stop-color="#07090d"/></radialGradient></defs>
+<rect width="512" height="512" fill="url(#g)"/>
+<circle cx="256" cy="256" r="178" fill="none" stroke="#9dff57" stroke-width="18"/>
+<text x="256" y="256" dy=".35em" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="196" letter-spacing="-6" fill="#9dff57">SB</text>
+</svg>

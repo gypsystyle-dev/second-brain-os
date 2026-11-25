@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Second Brain OS</title>
+<link rel="icon" href="/web/favicon.svg">
+<!-- "Add to Home Screen": icon and launch without browser chrome, no service worker -->
+<link rel="manifest" href="/web/manifest.json">
+<link rel="apple-touch-icon" href="/web/icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SBOS">
+<meta name="theme-color" content="#07090d">
+<link rel="stylesheet" href="/web/style.css">
+<style>
+  .tip {
+    position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; /* position — transform from labels.js placeTip */
+    font-size: 10px; letter-spacing: .04em; color: #e8ebf0; text-shadow: 0 0 4px #000, 0 0 2px #000;
+  }
+  .tip[hidden] { display: none; }
+  .tip i { font-style: normal; color: var(--dim); margin-left: 6px; }
+  /* arrow candidate: a ring around the node point — the candidate label (or the tip) starts 10 px to its right */
+  .ring::before { content: ""; position: absolute; left: -18px; top: 50%; width: 14px; height: 14px; margin-top: -8px; border: 1px solid currentColor; border-radius: 50%; }
+  /* view labels: HTML over the canvas */
+  .labels, .nlabels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .labels[hidden], .nlabels[hidden] { display: none; }
+  .labels span { position: absolute; left: 0; top: 0; font: 9px/14px var(--mono); white-space: nowrap; text-shadow: 0 0 3px #07090d, 0 0 2px #07090d, 0 0 1px #07090d; }
+  .labels .b { font-weight: 600; }
+  .labels .bg { background: rgba(7, 9, 13, .85); padding: 0 4px; }
+  .labels .hit { pointer-events: auto; cursor: pointer; }
+  /* node labels: areas and the root always, names — all visible ones when zoomed in */
+  .nlabels span { position: absolute; left: 0; top: 0; font: 10px/12px var(--mono); white-space: nowrap; color: #aab2c0; background: rgba(7, 9, 13, .75); padding: 0 2px; }
+  .nlabels .big { color: #e8ebf0; }
+  .nlabels .cand { color: var(--sel); } /* label of the arrow candidate, selection color and layer — style.css */
+</style>
+</head>
+<body data-tab="center">
+<header class="top">
+  <div class="status">
+    <span id="st-core" class="dot"></span>CORE
+    <span id="st-runner" class="dot"></span><span id="st-runner-l">RUNNER</span>
+    <span id="st-sync" class="dot m-hide"></span><span class="m-hide">SYNC</span>
+  </div>
+  <div class="stamp" id="stamp">DATA — · BRAIN —</div>
+</header>
+
+<main class="cols">
+  <aside class="col left">
+    <section>
+      <h2>TODAY</h2>
+      <div class="clock" id="t-clock">--:--:--</div>
+      <div class="t-sub"><span id="t-date"></span></div>
+    </section>
+    <section><h2>CHANGED TODAY</h2><ul class="plist" id="p-today"></ul></section>
+    <section><h2>RECENT 14 DAYS</h2><ul class="plist" id="p-recent"></ul></section>
+    <section><h2>ACTIVITY · 15 MIN</h2><ul class="plist" id="p-activity"></ul></section>
+  </aside>
+
+  <section class="col center">
+    <div class="title"><span class="logo">◎</span> SECOND BRAIN OS</div>
+    <div class="bar">
+      <!-- node panel: a node is selected — on the desktop over the row of area chips under .bar, on a phone instead of the tabs; only bar.js writes it -->
+      <div class="b-nav" id="b-nav" hidden>
+        <button id="n-back" aria-label="back">‹</button>
+        <div class="n-mid"><div id="n-title"></div><div id="n-sub"></div></div>
+        <button id="n-open" class="hot">OPEN</button><button id="n-copy" class="m-hide">COPY</button><button id="n-fly" class="m-hide">FLY</button><button id="n-x" class="m-hide" aria-label="deselect">×</button><button id="n-more" class="m-only" aria-label="more">⋯</button>
+      </div>
+      <div class="views">
+        <span class="view on" data-view="links">LINKS</span><span class="view off" data-view="rings">RINGS</span><span class="view off" data-view="orbit">3D ORBIT</span><span class="view off" data-view="areas">AREAS</span><span class="view off" data-view="circle">CIRCLE</span>
+      </div>
+      <div class="tools">
+        <button id="b-bloom" class="on" aria-label="bloom">bloom</button>
+        <button id="b-names" aria-label="names">names</button>
+        <button id="b-leaves" aria-label="leaves" title="leaves — nodes with a single link (L)">leaves</button>
+        <button id="b-motion" class="m-hide">motion</button>
+        <button id="b-search" aria-label="search">⌕ search</button>
+        <button id="b-fit" aria-label="fit">⛶ fit</button>
+        <button id="b-full" class="hot m-hide">⛶ full</button>
+        <button id="b-areas" class="m-only">Areas ▾</button>
+      </div>
+      <!-- no selection: view and counters for C.TOAST_MS on load and on a view change, the say message; only bar.js writes it -->
+      <div class="b-toast" id="b-toast" hidden></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <!-- the "⋯" menu of the node panel (phone): COPY, views (view items — bar.js), Deselect; the credit line -->
+    <div class="b-menu" id="b-menu">
+      <button id="m-copy">COPY — path</button>
+      <hr><div id="m-views"></div><hr>
+      <button id="m-x">Deselect</button>
+      <a class="credit m-credit" href="https://gypsystyle.art" target="_blank" rel="noopener">Second Brain OS · by Gypsy Style · gypsystyle.art</a>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="graph"></canvas>
+      <div class="nlabels" id="nlabels" hidden></div>
+      <div class="labels" id="labels" hidden></div>
+      <div class="tip" id="tip" hidden></div>
+      <!-- links strip of the selected node; hidden without a selection; only bar.js writes it -->
+      <div class="bar-node" id="bar" hidden><div class="b-strip" id="b-strip"></div></div>
+      <!-- the only mention of the author in the UI -->
+      <a class="credit" id="credit" href="https://gypsystyle.art" target="_blank" rel="noopener">Second Brain OS · by Gypsy Style · gypsystyle.art</a>
+
+      <div class="search" id="search" hidden>
+        <input id="q" type="text" autocomplete="off" spellcheck="false">
+        <div class="search-sub">TYPE TO SEARCH FILES, SKILLS, TASKS · / OR ⌘K · CLICK OUTSIDE CLOSES</div>
+        <ul id="results"></ul>
+      </div>
+
+      <div class="viewer" id="viewer" hidden>
+        <div class="v-head" id="v-head">
+          <div class="v-title"><span id="v-name"></span><span id="v-path"></span></div>
+          <div class="v-btns"><button id="v-raw">RAW</button><button id="v-copy">COPY PATH</button></div>
+          <button class="x" id="v-x">×</button>
+        </div>
+        <div class="v-body" id="v-body"><article class="md" id="v-md" hidden></article><pre id="v-text"></pre></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="col right">
+    <section><h2>OPEN TASKS <span class="h-cnt" id="n-count"></span></h2><ul class="plist needs" id="p-tasks"></ul></section>
+    <section><h2>SKILLS DECK</h2><div class="deck" id="p-skills"></div></section>
+  </aside>
+</main>
+
+<!-- phone: the columns as tabs; no tab bar on the desktop -->
+<nav class="tabs m-only" id="tabs">
+  <button data-tab="left"><b>◷</b>Today</button>
+  <button data-tab="center" class="on"><b>◎</b>Graph</button>
+  <button data-tab="right"><b>☰</b>Tasks</button>
+</nav>
+
+<script src="/web/vendor/d3.min.js"></script>
+<script type="module" src="/web/gl.js"></script>
+</body>
+</html>

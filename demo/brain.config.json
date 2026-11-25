@@ -1,0 +1,17 @@
+{
+  "name": "nova-studio",
+  "root": "./nova-studio",
+  "port": 8800,
+  "refresh_minutes": 10,
+  "tailscale": false,
+  "skip": [".git", "node_modules", "dist", ".DS_Store"],
+  "layers": {
+    "core":    { "glob": ["AGENTS.md", "README.md", "*.md", "system/**/*.md"], "kind": "file" },
+    "skills":  { "glob": ["skills/*/SKILL.md"], "kind": "skill" },
+    "tools":   { "glob": ["tools/**/*.py", "tools/**/*.sh", "tools/**/*.mjs"], "kind": "routine" },
+    "memory":  { "glob": ["memory/**/*.md", "wiki/**/*.md"], "kind": "memory" },
+    "apps":    { "glob": ["apps/*/**"], "kind": "file", "area": "folder" },
+    "work":    { "tasks": "TASKS.md", "glob": ["specs/*.md"], "kind": "run" },
+    "private": { "dir": "private", "structure_only": true }
+  }
+}
